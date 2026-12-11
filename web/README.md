@@ -23,6 +23,20 @@ Then open http://localhost:8000. To try the phone layout, open your browser's de
 | `sw.js` | a local cache | Keeps a copy of the app for offline use |
 | `tests/` | `unittest` | `node --test web/tests/*.test.mjs` |
 
+## Hosting (Cloudflare Pages, free, repo stays private)
+
+Cloudflare watches `main` and rebuilds the site on every merge. Settings it needs:
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `python3 tools/build_web.py` |
+| Build output directory | `_site` |
+| Root directory | leave empty |
+
+Pull requests get their own preview URL automatically.
+
 ## Keeping it in step with the iPhone app
 
 - Phrases, countries and languages: nothing to do. Both apps read the same `phrasebook.json`.

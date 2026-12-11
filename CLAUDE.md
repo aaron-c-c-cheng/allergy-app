@@ -17,7 +17,7 @@ It's a personal project, released to everyone. The money goal is to cover costs 
 - iCloud sync is off until there's a paid Apple developer account (`docs/ICLOUD_SYNC.md`). Every `@Model` property keeps a default so turning it on stays a settings change.
 - Phrase data lives in CSV "tables" in `data/`. `python3 tools/build_phrasebook.py` turns them into `AllergyApp/AllergyApp/Resources/phrasebook.json`. Run it after any CSV change; CI fails if the JSON is stale (`--check`).
 - Tests: `python3 -m unittest discover tools`.
-- Web app: `web/` is plain HTML/CSS/JS (no build tools, no npm). `python3 tools/build_web.py --serve` builds `_site/` (web/ plus the shared phrasebook.json) and serves it. Logic tests: `node --test web/tests/*.test.mjs`. `.github/workflows/web.yml` deploys main to GitHub Pages. `web/js/logic.js` copies a few lists from the Swift Models (groups, search terms, card lines, emergency order, dial codes); `tools/test_web_parity.py` fails if they drift, so change both sides together.
+- Web app: `web/` is plain HTML/CSS/JS (no build tools, no npm). `python3 tools/build_web.py --serve` builds `_site/` (web/ plus the shared phrasebook.json) and serves it. Logic tests: `node --test web/tests/*.test.mjs`. Cloudflare Pages builds and hosts it from `main` (private repo; setup in `web/README.md`). `web/js/logic.js` copies a few lists from the Swift Models (groups, search terms, card lines, emergency order, dial codes); `tools/test_web_parity.py` fails if they drift, so change both sides together.
 - Manual screenshots: the `smoke.yml` workflow (workflow_dispatch only) uses the DEBUG launch flags in `Models/DebugFlags.swift`.
 
 ## Hard rules
