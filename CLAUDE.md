@@ -20,6 +20,10 @@ It's a personal project, released to everyone. The money goal is to cover costs 
 - Web app: `web/` is plain HTML/CSS/JS (no build tools, no npm). `python3 tools/build_web.py --serve` builds `_site/` (web/ plus the shared phrasebook.json) and serves it. Logic tests: `node --test web/tests/*.test.mjs`. Cloudflare Pages builds and hosts it from `main` (private repo; setup in `web/README.md`). `web/js/logic.js` copies a few lists from the Swift Models (groups, search terms, card lines, emergency order, dial codes); `tools/test_web_parity.py` fails if they drift, so change both sides together.
 - Manual screenshots: the `smoke.yml` workflow (workflow_dispatch only) uses the DEBUG launch flags in `Models/DebugFlags.swift`.
 
+## Design
+
+- The web app's look is the "pharmacy label" system in `DESIGN.md`; product facts are in `PRODUCT.md`. Waiter Mode stays plain: no beta warnings or decoration there.
+
 ## Hard rules
 
 - Never machine-translate safety text inside the app. Translations are drafted offline into `data/translations/<locale>.csv`.

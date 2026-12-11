@@ -19,7 +19,8 @@ Then open http://localhost:8000. To try the phone layout, open your browser's de
 | `js/logic.js` | a module of dataclasses and pure functions | Port of the Swift `Models/`: fallback chain, card builder, allergen groups, dial codes |
 | `js/app.js` | Jinja templates plus click handlers | Port of the Swift `Views/`: every screen |
 | `js/icons.js` | | Line icons standing in for SF Symbols |
-| `app.css` | | Look and layout: bottom tabs on phones, sidebar from 900px wide |
+| `app.css` | | Look and layout (the pharmacy label design, see `DESIGN.md`): bottom tabs on phones, sidebar from 900px wide |
+| `fonts/` | | Atkinson Hyperlegible Next, self-hosted so it works offline |
 | `sw.js` | a local cache | Keeps a copy of the app for offline use |
 | `tests/` | `unittest` | `node --test web/tests/*.test.mjs` |
 

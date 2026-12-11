@@ -93,16 +93,31 @@ function phraseLine(line, { size = "l", bold = false } = {}) {
   </div>`;
 }
 
+/**
+ * A die-cut warning sticker, the app's one visual signature (see DESIGN.md).
+ * The shape carries the meaning, so it never depends on colour alone:
+ * diamond = severe, circle = ask the chef, square = beta, rounded square = note.
+ * `local` is optional: user-facing stickers are English only.
+ */
+function sticker(kind, english, { local = "", lang = "", title = "", role = "" } = {}) {
+  const mark = { severe: "!", chef: "?", beta: "β", info: "i" }[kind];
+  return `<div class="sticker sticker-${kind}"${role ? ` role="${role}"` : ""}>
+    <span class="sticker-mark" aria-hidden="true"><span>${mark}</span></span>
+    <div class="sticker-text">
+      ${title ? `<div class="sticker-title">${h(title)}</div>` : ""}
+      ${local ? `<div class="sticker-local" lang="${h(lang)}">${h(local)}</div>` : ""}
+      <div class="sticker-english" lang="en">${h(english)}</div>
+    </div>
+  </div>`;
+}
+
 /** Shown to the user (never inside Waiter Mode) when a card is not fully reviewed. */
 function betaNotice(lines) {
   if (!anyBeta(lines)) return "";
   const text = anyMissing(lines)
     ? "Some lines are not translated and show in English. The rest are AI drafts no native speaker has checked."
     : "Some lines are AI drafts no native speaker has checked.";
-  return `<div class="notice" role="note">
-    <span class="notice-icon">${icons.warning}</span>
-    <div><div class="notice-title">Beta translation</div><div class="notice-text">${h(text)}</div></div>
-  </div>`;
+  return sticker("beta", text, { title: "Beta translation", role: "note" });
 }
 
 const betaBadge = () => `<span class="badge" aria-label="Beta translation">BETA</span>`;
@@ -162,36 +177,56 @@ const tabs = [
 function screenCard() {
   const c = card();
   const name = profile.userName.trim();
-  const chips = c.orderedAllergenIDs.map((id, i) =>
-    `<span class="chip" style="--i:${i}">${h(shortName(book.phrase(id)?.english ?? id))}</span>`).join("");
+  const items = c.orderedAllergenIDs.map((id) =>
+    `<li>${h(shortName(book.phrase(id)?.english ?? id))}</li>`).join("");
+  const sev = severityFor(profile.severityRaw);
   return `${pageHeader(name ? `Hi, ${name}` : "My Card")}
   <div class="stack">
     ${destinationButton("#/card")}
-    <section class="hero" aria-label="Allergy card">
-      <div class="hero-glow"></div>
-      <div class="hero-label">ALLERGY CARD</div>
-      <div class="chips">${chips || '<span class="muted-on-brand">No allergens chosen yet</span>'}</div>
-      <div class="hero-severity">${icons.shield}<span>${h(severityFor(profile.severityRaw).label)}</span></div>
-      <a class="show-staff" href="#/waiter" aria-describedby="show-hint">${icons.hand}<span>Show to staff</span></a>
-      <span id="show-hint" class="sr-only">Opens your card in the local language</span>
+    <section class="label" aria-label="Allergy card">
+      <div class="label-head"><span>Allergy card</span><span>What staff see</span></div>
+      ${items ? `<ul class="preview-list">${items}</ul>` : '<p class="muted">No allergens chosen yet</p>'}
+      ${sticker(sev.id === "intolerance" ? "chef" : "severe", sev.label)}
+      <div class="perf" aria-hidden="true"></div>
     </section>
+    <a class="show-staff" href="#/waiter" aria-describedby="show-hint">${icons.hand}<span>Show to staff</span></a>
+    <span id="show-hint" class="sr-only">Opens your card in the local language</span>
     ${betaNotice(c.allLines)}
   </div>`;
 }
 
 function screenWaiter() {
   const c = card();
-  const section = (s) => `<div class="waiter-section">
-      ${s.lines.map((l) => phraseLine(l, { size: "xl", bold: s.id === "allergens" })).join("")}
-    </div>${s.id !== "allergic_to" ? "<hr>" : ""}`;
+  const byId = Object.fromEntries(c.shortSections.map((s) => [s.id, s]));
+  // The "ask" section holds the severity lines first, then the ask. Severity
+  // gets the severe sticker (or the chef one for an intolerance).
+  const askLines = byId.ask?.lines ?? [];
+  const sevLines = askLines.filter((l) => l.id.startsWith("intro."));
+  const chefLines = askLines.filter((l) => !l.id.startsWith("intro."));
+  const join = (lines, key) => lines.map((l) => l[key]).join(" ");
+  const lang = askLines[0]?.lang ?? "";
+  const sevKind = profile.severityRaw === "intolerance" ? "chef" : "severe";
+  const country = book.country(profile.countryCode);
+  const kitchenSection = (s) => `<section class="kitchen-section"><h2>${h(s.title)}</h2>
+      ${s.lines.map((l) => phraseLine(l, { size: "m" })).join("")}</section>`;
   return `<div class="waiter">
-    <div class="waiter-bar"><a class="text-button" href="#/card">Close</a></div>
-    <div class="waiter-body">
-      ${c.shortSections.map(section).join("")}
+    <div class="waiter-bar"><a class="text-button" href="#/card">${icons.close}<span>Close</span></a>
+      <span class="waiter-lang">${h(book.languageName(profile.localeCode))}</span></div>
+    <article class="label label-waiter">
+      <div class="label-head"><span>Allergy card</span><span>${h(country?.name ?? "")}</span></div>
+      ${(byId.allergic_to?.lines ?? []).map((l) => phraseLine(l, { size: "l" })).join("")}
+      <ul class="allergens">${(byId.allergens?.lines ?? []).map((l) => `<li>${phraseLine(l, { size: "xl", bold: true })}</li>`).join("")}</ul>
+      <div class="stickers">
+        ${sevLines.length ? sticker(sevKind, join(sevLines, "english"), { local: join(sevLines, "local"), lang }) : ""}
+        ${chefLines.length ? sticker("chef", join(chefLines, "english"), { local: join(chefLines, "local"), lang }) : ""}
+      </div>
+      ${ui.showKitchen ? `<div class="kitchen">${c.kitchenSections.map(kitchenSection).join("")}</div>` : ""}
+      <div class="perf" aria-hidden="true"></div>
+    </article>
+    <div class="waiter-actions">
       <button class="big-button" data-action="toggle-kitchen" aria-expanded="${ui.showKitchen}">
-        ${ui.showKitchen ? icons.chevronUp : icons.pan}<span>${ui.showKitchen ? "Hide kitchen details" : "Show kitchen details"}</span>
+        ${ui.showKitchen ? icons.chevronUp : icons.pan}<span>${ui.showKitchen ? "Hide kitchen details" : "More for the kitchen"}</span>
       </button>
-      ${ui.showKitchen ? `<div class="kitchen">${c.kitchenSections.map(section).join("")}</div>` : ""}
       <a class="big-button" href="#/ask?from=waiter">${icons.ask}<span>Ask staff</span></a>
     </div>
   </div>`;
@@ -271,7 +306,7 @@ function screenEmergency() {
     if (country.emergencyNote) countryBlock += `<p class="footnote">${h(country.name)}: ${h(country.emergencyNote)}</p>`;
     if (!country.numbersVerified) {
       // Release blocker: see data/countries.csv. Remove once every row is verified.
-      countryBlock += `<p class="footnote muted">These numbers are not verified yet. Confirm them locally.</p>`;
+      countryBlock += sticker("info", "These numbers are not verified yet. Confirm them locally.");
     }
   }
   const contactButton = hasContact
@@ -420,6 +455,7 @@ function screenAllergens(back) {
         <span class="row-title normal">${h(s.label)}</span>
         <span class="tick">${profile.severityRaw === s.id ? icons.check : ""}</span></button>`).join("")}
     </div>
+    <a class="primary-button" href="${h(back)}">Done</a>
   </div>`;
 }
 
