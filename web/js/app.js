@@ -661,7 +661,10 @@ function render() {
     </nav>` : "";
 
   app.className = `shell${chrome ? "" : " no-chrome"}${parts[0] === "waiter" ? " waiter-mode" : ""}`;
-  app.innerHTML = `${nav}<main id="main" class="content">${content}</main>`;
+  const banner = updateReady
+    ? `<div class="update-banner" role="status">A new version is ready.
+        <button class="text-button strong" data-action="reload">Update now</button></div>` : "";
+  app.innerHTML = `${nav}<main id="main" class="content">${banner}${content}</main>`;
 
   const holdScreenOn = parts[0] === "waiter" || parts[0] === "emergency" || (parts[0] === "ask" && parts[1]);
   setWakeLock(!!holdScreenOn);
@@ -727,6 +730,9 @@ document.addEventListener("click", (event) => {
       break;
     case "send-report":
       sendReport();
+      break;
+    case "reload":
+      location.reload();
       break;
     case "install":
       installPrompt?.prompt();
@@ -805,10 +811,49 @@ async function boot() {
   }
   render();
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(() => { /* offline mode unavailable */ });
-  }
+  startUpdates();
 }
+
+// ------------------------------------------------------------------- Updates
+
+// How a merged PR reaches people, ELI5: Cloudflare publishes the new files.
+// Each time the app opens, comes back to the front, or every 30 minutes while
+// open, the browser asks "has sw.js changed?". After a deploy it has (new
+// build id), so the new version downloads in the background, takes over, and
+// the page reloads onto it. If staff are reading the card at that moment, it
+// waits and shows a banner instead, then updates when the user leaves.
+let updateReady = false;
+const busyScreens = ["waiter", "emergency", "ask"];
+
+function isBusy() {
+  return busyScreens.includes(route().parts[0]);
+}
+
+function applyUpdateIfIdle() {
+  if (updateReady && !isBusy()) location.reload();
+}
+
+function startUpdates() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+  // The very first install also "changes controller"; that one is not an update.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || updateReady) return;
+    updateReady = true;
+    if (isBusy()) render(); else location.reload();
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then((registration) => {
+      const check = () => registration.update().catch(() => { /* offline: try again later */ });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") check();
+      });
+      setInterval(check, 30 * 60 * 1000);
+    })
+    .catch(() => { /* offline mode unavailable */ });
+}
+
+window.addEventListener("hashchange", applyUpdateIfIdle);
 
 boot();
 

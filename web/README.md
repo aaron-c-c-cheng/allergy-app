@@ -37,6 +37,14 @@ Cloudflare watches `main` and rebuilds the site on every merge. Settings it need
 
 Pull requests get their own preview URL automatically.
 
+## How updates reach people
+
+1. You merge a PR. Cloudflare rebuilds `main` in about a minute.
+2. `tools/build_web.py` stamps `sw.js` with a hash of the whole site, so every deploy looks new to browsers. Nobody bumps a version by hand.
+3. Each time someone opens the app, brings it back to the front, or every 30 minutes while it is open, the browser checks for a new `sw.js`. If one exists, the new version downloads in the background and the page reloads onto it within a few seconds.
+4. If they are showing staff the card (Waiter Mode, Ask staff, Emergency) at that moment, it does not reload under them. A small "A new version is ready" banner appears, and the update applies as soon as they leave that screen.
+5. Offline, nothing can update: they keep the last version they downloaded until they next have signal.
+
 ## Keeping it in step with the iPhone app
 
 - Phrases, countries and languages: nothing to do. Both apps read the same `phrasebook.json`.
