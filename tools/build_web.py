@@ -9,7 +9,7 @@ Run from the repo root:
     python3 tools/build_web.py --serve      # writes _site/ and serves it on http://localhost:8000
     python3 tools/build_web.py --icons      # redraw web/icons/ from the iPhone app icon (needs Pillow)
 
-The deploy workflow (.github/workflows/web.yml) runs the first form.
+Cloudflare Pages runs the first form on every push to main (see web/README.md).
 """
 
 from __future__ import annotations
@@ -54,8 +54,6 @@ def build(out: Path = OUT) -> str:
     index.write_text(index.read_text(encoding="utf-8").replace('<meta name="build" content="dev">',
                                                                f'<meta name="build" content="{build_id}">'),
                      encoding="utf-8")
-    # Stops GitHub Pages running Jekyll over the files.
-    (out / ".nojekyll").write_text("")
     return build_id
 
 
