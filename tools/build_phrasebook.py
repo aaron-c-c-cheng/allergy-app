@@ -21,6 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = ROOT / "AllergyApp" / "AllergyApp" / "Resources" / "phrasebook.json"
+# The web app reads its own copy so it can be hosted from web/ alone.
+WEB_OUTPUT = ROOT / "web" / "phrasebook.json"
+OUTPUTS = (OUTPUT, WEB_OUTPUT)
 
 # Same states as the plan's phrase_translation.status column.
 STATUSES = ("ai_draft", "ai_checked", "human_reviewed")
@@ -146,14 +149,15 @@ def main() -> int:
         return 1
 
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != text:
+        if any(not o.exists() or o.read_text(encoding="utf-8") != text for o in OUTPUTS):
             print("phrasebook.json is out of date; run python3 tools/build_phrasebook.py", file=sys.stderr)
             return 1
         print("phrasebook.json is up to date")
         return 0
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(text, encoding="utf-8")
+    for out in OUTPUTS:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
     book = json.loads(text)
     done = sum(len(v) for v in book["translations"].values())
     print(f"Wrote {OUTPUT.relative_to(ROOT)}: {len(book['phrases'])} phrases, "

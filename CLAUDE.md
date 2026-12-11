@@ -1,6 +1,6 @@
 # Allergy Card
 
-An iOS app that helps people with food allergies eat safely abroad. The user picks a country, then a language (Switzerland > French), picks allergens and severity, and shows staff a card in the local language.
+A web app (mobile-first PWA) that helps people with food allergies eat safely abroad. The user picks a country, then a language (Switzerland > French), picks allergens and severity, and shows staff a card in the local language.
 
 It's a personal project, released to everyone. The money goal is to cover costs plus a little side income: free card, a one-time Trip Pass or Lifetime unlock, a tip jar, no subscription, no ads. The owner has no allergy themself; friends who do are the first testers.
 
@@ -13,9 +13,10 @@ It's a personal project, released to everyone. The money goal is to cover costs 
 
 ## Stack and commands
 
-- SwiftUI + SwiftData, iOS 17+, Swift 5 mode, no sign-in. The Xcode project is hand-written (folder-synced, objectVersion 77), so the CI macOS build is the compile check.
+- The shipping app is `web/`: plain HTML, CSS and JavaScript, no framework or build step. Run it with `python3 -m http.server 8742 --directory web`; add `?demo` to the URL for a sample profile. The visual system is in `DESIGN.md`. The profile is stored in localStorage on the device only. Bump `VERSION` in `web/sw.js` when its file list changes.
+- `AllergyApp/` is the earlier SwiftUI prototype (iOS 17+, no sign-in), kept until the web app replaces it; App Store release needs the paid developer account. The Xcode project is hand-written (folder-synced, objectVersion 77), so the CI macOS build is the compile check.
 - iCloud sync is off until there's a paid Apple developer account (`docs/ICLOUD_SYNC.md`). Every `@Model` property keeps a default so turning it on stays a settings change.
-- Phrase data lives in CSV "tables" in `data/`. `python3 tools/build_phrasebook.py` turns them into `AllergyApp/AllergyApp/Resources/phrasebook.json`. Run it after any CSV change; CI fails if the JSON is stale (`--check`).
+- Phrase data lives in CSV "tables" in `data/`. `python3 tools/build_phrasebook.py` turns them into `web/phrasebook.json` and `AllergyApp/AllergyApp/Resources/phrasebook.json`. Run it after any CSV change; CI fails if the JSON is stale (`--check`).
 - Tests: `python3 -m unittest discover tools`.
 - Manual screenshots: the `smoke.yml` workflow (workflow_dispatch only) uses the DEBUG launch flags in `Models/DebugFlags.swift`.
 

@@ -131,6 +131,7 @@ private struct ProfileRow: View {
 private struct AllergenSettingsView: View {
     @Bindable var profile: AllergyProfile
     @Environment(\.phraseBook) private var book
+    @Environment(\.dismiss) private var dismiss
     @State private var search = ""
 
     var body: some View {
@@ -186,6 +187,19 @@ private struct AllergenSettingsView: View {
                 Text("How serious is it?")
             }
 
+            // Choices save as you tap; Done just closes the screen.
+            Section {
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Done")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
         }
         .navigationTitle("Allergens")
         .navigationBarTitleDisplayMode(.inline)
