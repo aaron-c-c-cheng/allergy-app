@@ -23,6 +23,10 @@ Safety rules baked into the code:
 
 Right now nine languages have AI drafts waiting for native reviewers (see `docs/TRANSLATION_REVIEW.md`), so every language is still marked beta. Dutch has no translations yet and shows English. That is expected.
 
+## Web version
+
+A full copy of the app runs in the browser, on phones and computers, and works offline once installed to the home screen. See [web/README.md](web/README.md). Run it locally with `python3 tools/build_web.py --serve`.
+
 ## Run it
 
 New to Xcode? Follow [docs/RUNNING.md](docs/RUNNING.md). Short version: open `AllergyApp/AllergyApp.xcodeproj` in Xcode 16 or newer, pick an iPhone simulator, press Cmd+R.
@@ -39,6 +43,7 @@ data/                       the "database": one CSV per table (see the plan's SQ
   translations/<locale>.csv one file per language: text, back_translation, status, reviewer
 tools/build_phrasebook.py   checks the CSVs and writes the JSON the app reads
 AllergyApp/                 the Xcode project (SwiftUI + SwiftData)
+web/                        the web app (same phrasebook.json, plain HTML/CSS/JS)
 reports-worker/             free Cloudflare Worker that turns in-app reports into GitHub issues
 docs/                       how-tos
 ```

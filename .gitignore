@@ -11,3 +11,6 @@ build/
 __pycache__/
 *.pyc
 .venv/
+
+# Web build output (tools/build_web.py)
+_site/
